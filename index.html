@@ -582,7 +582,7 @@ function vocab(){nav("voc");let mode=VS.vmode==="d"?"d":"t";
   app.querySelector("#mt").onclick=()=>{mode="t";VS.vmode="t";vsave();lobby(msg)};app.querySelector("#md").onclick=()=>{mode="d";VS.vmode="d";vsave();lobby(msg)};
   const g=app.querySelector("#go");const ord=b=>{const a=shuf(VOC.map((_,i)=>i).filter(i=>vBox(i)===b));return a.filter(i=>VOC[i][3]).concat(a.filter(i=>!VOC[i][3]))};if(g)g.onclick=()=>run(ord(1).concat(ord(2)));
   const rp=app.querySelector("#rep");if(rp)rp.onclick=()=>run(shuf(VOC.map((_,i)=>i).filter(i=>vBox(i)===3)));
-  app.querySelector("#vreset").onclick=()=>{app.querySelector("#vconf").innerHTML=`<div class="row"><span>Wirklich alle Karten nach vorne?</span><button class="btn" id="vy">Ja</button><button class="btn ghost" id="vn">Nein</button></div>`;app.querySelector("#vy").onclick=()=>{VS.voc={};vvsave();lobby("Alles wieder vorne. Auf ein Neues!")};app.querySelector("#vn").onclick=()=>{app.querySelector("#vconf").innerHTML=""}};
+  app.querySelector("#vreset").onclick=()=>{app.querySelector("#vconf").innerHTML=`<div class="row"><span>Wirklich alle Karten nach vorne?</span><button class="btn" id="vy">Ja</button><button class="btn ghost" id="vn">Nein</button></div>`;app.querySelector("#vy").onclick=()=>{VS.voc={};vsave();lobby("Alles wieder vorne. Auf ein Neues!")};app.querySelector("#vn").onclick=()=>{app.querySelector("#vconf").innerHTML=""}};
   top0()};
  const run=q=>{let n=0,known=0;const card=()=>{if(n>=q.length){lobby(`Runde geschafft: ${known} von ${q.length} Karten konntest Du. ${known===q.length?"Stark!":"Die anderen bleiben im ersten Fach und kommen nächstes Mal wieder."}`);return}
    const i=q[n],[t,d,il]=VOC[i],aud=["Accrochage","Vernissage","Finissage"].includes(t);
