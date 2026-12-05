@@ -275,7 +275,7 @@ const OCT=`<svg viewBox="0 0 54 54" aria-hidden="true"><circle cx="27" cy="27" r
 const STACHE=`<path d="M0 -.5c-2-1.6-5.2-1.8-7.2 0c-1.1 1-2.4.7-2.9-.8c-.5 2.1.9 4 3.2 4c2.7 0 4.9-1 6.9-2.3c2 1.3 4.2 2.3 6.9 2.3c2.3 0 3.7-1.9 3.2-4c-.5 1.5-1.8 1.8-2.9.8c-2-1.8-5.2-1.6-7.2 0z" fill="#6a3b2a"/><path d="M-10.1-1.3q-1.3-1.9.6-2.6M10.1-1.3q1.3-1.9-.6-2.6" stroke="#6a3b2a" stroke-width="1.1" fill="none" stroke-linecap="round"/><path d="M-3.4 3.6q3.4 3.6 6.8 0z" fill="#7a2e3a" stroke="#2e2229" stroke-width="1" stroke-linejoin="round"/>`;
 const octave=txt=>`<div class="octave">${OCT}<div class="bubble">${txt}</div></div>`;
 const KEY="grandmusee",QN=Object.fromEntries(ROOMS.map(r=>[r.id,r.q.length]));
-const clean=s=>{const o=v=>v&&typeof v==="object"&&!Array.isArray(v)?v:{};const N={done:{},name:"",found:{},best:{},intro:0,rv:0,voc:{},vmode:"t"};if(!s||typeof s!=="object"||Array.isArray(s))return N;
+const clean=s=>{const o=v=>v&&typeof v==="object"&&!Array.isArray(v)?v:{};const N={done:{},name:"",found:{},best:{_v2:1},intro:0,rv:0,voc:{},vmode:"t"};if(!s||typeof s!=="object"||Array.isArray(s))return N;
  for(const[k,v]of Object.entries(o(s.done)))if(k in QN&&typeof v==="number"&&isFinite(v))N.done[k]=Math.max(0,Math.min(QN[k],Math.round(v)));
  for(const[k,v]of Object.entries(o(s.found)))if(k in QN&&v)N.found[k]=1;
  for(const[k,v]of Object.entries(o(s.best)))if(typeof v==="number"&&isFinite(v)&&v>0)N.best[k]=v;
@@ -283,8 +283,10 @@ const clean=s=>{const o=v=>v&&typeof v==="object"&&!Array.isArray(v)?v:{};const 
  const c=o(s.cur);if(c.id in QN&&Number.isInteger(c.i)&&c.i>=0&&c.i<QN[c.id])N.cur={id:c.id,i:c.i,first:Number.isInteger(c.first)?Math.max(0,Math.min(c.i,c.first)):0,miss:Array.isArray(c.miss)?c.miss.filter(x=>Number.isInteger(x)&&x>=0&&x<QN[c.id]):[]};
  const d=o(s.dip);if(Number.isInteger(d.pts)&&d.pts>=9&&d.pts<=12)N.dip={pts:d.pts,d:typeof d.d==="string"?d.d.slice(0,20):""};
  for(const[k,v]of Object.entries(o(s.voc)))if(/^\d+$/.test(k)&&+k<99&&(v===2||v===3))N.voc[k]=v;N.vmode=s.vmode==="d"?"d":"t";
+ if(!o(s.best)._v2){const B=o(s.best),mv=(a,b)=>{delete N.best[a];if(typeof B[a]==="number"&&B[a]>0)N.best[b]=B[a]};mv("display5","display6");mv("cube7","cube8");const at={display:0,cube:1};if(N.cur&&N.cur.id in at){const p=at[N.cur.id],f=x=>x>=p?x+1:x;N.cur.i=Math.min(QN[N.cur.id]-1,f(N.cur.i));N.cur.miss=N.cur.miss.map(f).filter(x=>x<QN[N.cur.id])}}
+ N.best._v2=1;
  return N};
-const rd=()=>{try{const v=localStorage.getItem(KEY);return v==null?null:clean(JSON.parse(v))}catch(e){return null}};
+const rd=()=>{let v=null;try{v=localStorage.getItem(KEY);return v==null?null:clean(JSON.parse(v))}catch(e){try{if(v!=null&&!localStorage.getItem(KEY+"_sicherung"))localStorage.setItem(KEY+"_sicherung",v)}catch(e2){}return null}};
 const merge=(a,b)=>{for(const[k,v]of Object.entries(b.done))a.done[k]=typeof a.done[k]==="number"?Math.max(a.done[k],v):v;for(const k in b.found)a.found[k]=1;for(const[k,v]of Object.entries(b.best))a.best[k]=typeof a.best[k]==="number"?Math.min(a.best[k],v):v;if(b.dip&&(!a.dip||b.dip.pts>a.dip.pts))a.dip=b.dip;if(b.intro)a.intro=1;a.voc=a.voc||{};for(const k in (b.voc||{}))if(!(k in a.voc))a.voc[k]=b.voc[k];return a};
 const STORE=(()=>{try{const k="__gm_t";localStorage.setItem(k,"1");localStorage.removeItem(k);return true}catch(e){return false}})();
 let S=rd()||clean({});
@@ -439,7 +441,7 @@ function home(keep){VIEW="home";EXAMQ=null;if(hs()&&hs().gm){HB++;try{history.ba
  app.querySelectorAll("[data-r]").forEach(el=>{const go=()=>{const id=el.dataset.r,i=ROOMS.findIndex(r=>r.id===id);if(!OPEN(id)){if(el.tagName==="BUTTON"){el.classList.remove("shake");void el.offsetWidth;el.classList.add("shake")}const bb=app.querySelector(".bubble");bb.innerHTML=`Saal <b>${ROMAN[i]}</b> ist noch geschlossen. Er öffnet, sobald Du <b>${esc(ROOMS[i-1].name)}</b> geschafft hast.`;bb.classList.remove("pop");void bb.offsetWidth;bb.classList.add("pop");bb.scrollIntoView({block:"nearest",behavior:RM()?"auto":"smooth"});return}room(id)};el.addEventListener("click",go);if(el.tagName!=="BUTTON")el.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}})});
  const at=app.querySelector("#attic"),goA=()=>{if(nFound()===7)return archive();const bb=app.querySelector(".bubble");bb.innerHTML=`Verschlossen. Auf dem Schloss steht: <i>„Sieben Säle, sieben Zeichen.“</i> Du hast <b>${nFound()} von 7</b>. Octave zwinkert: <i>„Du hast ein gutes Auge …“</i>`;bb.classList.remove("pop");void bb.offsetWidth;bb.classList.add("pop");bb.scrollIntoView({block:"nearest",behavior:RM()?"auto":"smooth"})};at.addEventListener("click",goA);at.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();goA()}});const ar=app.querySelector("#arch");if(ar)ar.onclick=archive;const dl=app.querySelector("#dipl");if(dl)dl.onclick=()=>diploma(S.dip.pts,[],S.dip.d);
  app.querySelector("#voc").onclick=vocab;const ex=app.querySelector("#exam");if(n<7)ex.disabled=true;else ex.onclick=exam;
- const rs=app.querySelector("#reset");if(rs)rs.onclick=()=>{app.querySelector("#confirm").innerHTML=`<div class="card" style="text-align:center"><p style="margin:0">Wirklich alle Stempel löschen?</p><div class="row"><button class="btn" id="yes">Ja, zurücksetzen</button><button class="btn ghost" id="no">Abbrechen</button></div></div>`;app.querySelector("#yes").onclick=()=>{S={done:{},name:S.name,found:{},best:{},intro:0,voc:S.voc||{},vmode:S.vmode||"t",rv:(S.rv||0)+1};save(true);home()};app.querySelector("#no").onclick=()=>{app.querySelector("#confirm").innerHTML=""}};
+ const rs=app.querySelector("#reset");if(rs)rs.onclick=()=>{app.querySelector("#confirm").innerHTML=`<div class="card" style="text-align:center"><p style="margin:0">Wirklich alle Stempel löschen?</p><div class="row"><button class="btn" id="yes">Ja, zurücksetzen</button><button class="btn ghost" id="no">Abbrechen</button></div></div>`;app.querySelector("#yes").onclick=()=>{S={done:{},name:S.name,found:{},best:{_v2:1},intro:0,voc:S.voc||{},vmode:S.vmode||"t",rv:(S.rv||0)+1};save(true);home()};app.querySelector("#no").onclick=()=>{app.querySelector("#confirm").innerHTML=""}};
  if(keep!==true)window.scrollTo(0,0)}
 function archive(){nav("arch");app.innerHTML=`<div class="bar"><button class="btn ghost" id="back">← Zur Fassade</button><span class="kicker">Dachboden · Archiv</span></div><div class="card archive pop"><div class="meta"><span>Geheimes Archiv</span><span>7 von 7 Schlüssellöchern</span></div><span class="seal2">${SEALSVG}</span><h2 style="text-align:center">Was eine Ausstellung alles sein kann</h2>${octave("Willkommen im Archiv. Hier oben liegt, was im Reader zwischen den Zeilen steht. Nur zur Anregung, nicht für die Prüfung.")}<ul><li>Die Ausstellung als <b>Inszenierung, Zeitreise, Bühne, Show, Archiv, Wunderkammer, Erzählung, Labor</b>, als <b>Denkraum, Wissensordnung, Leistungsschau</b>, als <b>Instrument des Kunstmarkts</b>, als <b>Kultraum</b>, <b>Mahnmal</b>, <b>Erinnerungsarbeit</b> und als eigene <b>Kunstform</b>.</li><li><b>Daniel Buren:</b> Das Museum ist ein Rahmen, der Kunst „präsentiert und konstituiert“.</li><li><b>Hans Ulrich Obrist:</b> „Der Kurator muss verschwinden.“</li><li><b>Rémy Zaugg:</b> Durch den Ausstellungsakt etwas sagen, was die Bilder allein nicht vermitteln.</li><li><b>Schlüsselereignis:</b> documenta 5, Kassel 1972, Harald Szeemann.</li></ul><p class="how">Welche dieser Rollen passt zu Eurer eigenen Ausstellung?</p><div style="text-align:center"><span class="badge">Archiv-Siegel: kommt auf Dein Diplom</span></div></div>`;app.querySelector("#back").onclick=home;top0()}
 function wall(k){const f=[];const box=(x,y,w,h,c)=>f.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}" stroke="#2e2229" stroke-width="3"/><rect x="${x+6}" y="${y+6}" width="${w-12}" height="${h-12}" fill="#fff8ee"/><path d="M${x+8} ${y+h-10}l${(w-16)/3} -${(h-20)/2} ${(w-16)/3} ${(h-20)/4} ${(w-16)/3} -${(h-20)/3}" stroke="${c}" stroke-width="3" fill="none"/>`);const C=["#e8b84a","#7a2e3a","#3d6b5a","#e79ea6"];
@@ -563,8 +565,12 @@ const VOC=[
  ["Finissage","Abschluss einer Ausstellung","werk6"],
  ["Wandschild","Name, Titel, Technik, Jahr, eventuell eine kurze Erläuterung","werk5"]];
 const vIll=k=>k.startsWith("c:")?CHI[k.slice(2)].replace('class=""','class="big"'):ILL[k]||"";
-const vBox=i=>S.voc[i]||1;
-function vocab(){nav("voc");let mode=S.vmode==="d"?"d":"t";
+const VKEY="grandmusee_vokabeln";let VS=(()=>{try{const o=JSON.parse(localStorage.getItem(VKEY)||"{}");const v={};for(const[k,x]of Object.entries(o.voc||{}))if(/^\d+$/.test(k)&&(x===2||x===3))v[k]=x;return{voc:v,vmode:o.vmode==="d"?"d":"t"}}catch(e){return{voc:{},vmode:"t"}}})();
+const vsave=()=>{try{localStorage.setItem(VKEY,JSON.stringify(VS))}catch(e){}};
+if(!Object.keys(VS.voc).length&&S.voc&&Object.keys(S.voc).length){VS.voc={...S.voc};VS.vmode=S.vmode==="d"?"d":"t";vsave()}
+addEventListener("storage",e=>{if(e.key===VKEY){try{const o=JSON.parse(e.newValue||"{}");VS.voc=o.voc||{};VS.vmode=o.vmode==="d"?"d":"t"}catch(x){}}});
+const vBox=i=>VS.voc[i]||1;
+function vocab(){nav("voc");let mode=VS.vmode==="d"?"d":"t";
  const boxes=()=>[1,2,3].map(b=>VOC.filter((_,i)=>vBox(i)===b).length);
  const lobby=msg=>{const [b1,b2,b3]=boxes();const ci=VOC.map((v,i)=>v[3]?i:-1).filter(i=>i>=0),cok=ci.filter(i=>vBox(i)===3).length;
   app.innerHTML=`<div class="bar"><button class="btn ghost" id="back">← Zur Fassade</button><span class="kicker">Vokabelkasten</span></div><div class="card pop vocab"><div class="meta"><span>Vokabelkasten</span><span>${VOC.length} Karten</span></div><h2 class="ctr">Fachbegriffe üben</h2>${octave(msg||"Sag Dir zuerst selbst, was der Begriff bedeutet. Dann drehst Du die Karte um. Was Du sicher kannst, wandert ein Fach nach hinten.")}
@@ -573,10 +579,10 @@ function vocab(){nav("voc");let mode=S.vmode==="d"?"d":"t";
   <div class="row">${b1+b2?`<button class="btn" id="go">Üben: ${b1+b2} Karten</button>`:""}${b3?`<button class="btn ghost" id="rep">„Kann ich“ wiederholen (${b3})</button>`:""}</div>
   <div class="row"><button class="link" id="vreset">Alle Karten zurück ins erste Fach</button></div><div id="vconf"></div></div>`;
   app.querySelector("#back").onclick=home;
-  app.querySelector("#mt").onclick=()=>{mode="t";S.vmode="t";save();lobby(msg)};app.querySelector("#md").onclick=()=>{mode="d";S.vmode="d";save();lobby(msg)};
+  app.querySelector("#mt").onclick=()=>{mode="t";VS.vmode="t";vsave();lobby(msg)};app.querySelector("#md").onclick=()=>{mode="d";VS.vmode="d";vsave();lobby(msg)};
   const g=app.querySelector("#go");const ord=b=>{const a=shuf(VOC.map((_,i)=>i).filter(i=>vBox(i)===b));return a.filter(i=>VOC[i][3]).concat(a.filter(i=>!VOC[i][3]))};if(g)g.onclick=()=>run(ord(1).concat(ord(2)));
   const rp=app.querySelector("#rep");if(rp)rp.onclick=()=>run(shuf(VOC.map((_,i)=>i).filter(i=>vBox(i)===3)));
-  app.querySelector("#vreset").onclick=()=>{app.querySelector("#vconf").innerHTML=`<div class="row"><span>Wirklich alle Karten nach vorne?</span><button class="btn" id="vy">Ja</button><button class="btn ghost" id="vn">Nein</button></div>`;app.querySelector("#vy").onclick=()=>{S.voc={};save(true);lobby("Alles wieder vorne. Auf ein Neues!")};app.querySelector("#vn").onclick=()=>{app.querySelector("#vconf").innerHTML=""}};
+  app.querySelector("#vreset").onclick=()=>{app.querySelector("#vconf").innerHTML=`<div class="row"><span>Wirklich alle Karten nach vorne?</span><button class="btn" id="vy">Ja</button><button class="btn ghost" id="vn">Nein</button></div>`;app.querySelector("#vy").onclick=()=>{VS.voc={};vvsave();lobby("Alles wieder vorne. Auf ein Neues!")};app.querySelector("#vn").onclick=()=>{app.querySelector("#vconf").innerHTML=""}};
   top0()};
  const run=q=>{let n=0,known=0;const card=()=>{if(n>=q.length){lobby(`Runde geschafft: ${known} von ${q.length} Karten konntest Du. ${known===q.length?"Stark!":"Die anderen bleiben im ersten Fach und kommen nächstes Mal wieder."}`);return}
    const i=q[n],[t,d,il]=VOC[i],aud=["Accrochage","Vernissage","Finissage"].includes(t);
@@ -586,8 +592,8 @@ function vocab(){nav("voc");let mode=S.vmode==="d"?"d":"t";
    app.querySelector("#back").onclick=()=>lobby();
    const flip=()=>{app.querySelector("#vback").hidden=false;app.querySelector("#vhint").hidden=true;app.querySelector("#vflip").hidden=true;app.querySelector("#vjudge").hidden=false;app.querySelector("#yes").focus()};
    app.querySelector("#flip").onclick=flip;const vc=app.querySelector("#vc");vc.onclick=e=>{if(!e.target.closest("[data-say]"))flip()};vc.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();flip()}};
-   app.querySelector("#yes").onclick=()=>{S.voc[i]=Math.min(3,vBox(i)+1);known++;save();n++;card()};
-   app.querySelector("#no").onclick=()=>{S.voc[i]=1;save();n++;card()};top0()};card()};
+   app.querySelector("#yes").onclick=()=>{VS.voc[i]=Math.min(3,vBox(i)+1);known++;vsave();n++;card()};
+   app.querySelector("#no").onclick=()=>{VS.voc[i]=1;vsave();n++;card()};top0()};card()};
  lobby()}
 
 function room(id){const R=ROOMS.find(r=>r.id===id),ri=ROOMS.indexOf(R);let i=0,first=0,bonus="";const miss=new Set();nav("room");const C0=S.cur&&S.cur.id===id?S.cur:null;if(C0){i=C0.i;first=C0.first;C0.miss.forEach(x=>miss.add(x))}const kp=()=>{S.cur={id:R.id,i,first,miss:[...miss]};save()};
